@@ -76,13 +76,5 @@ namespace JsonDiffPatchDotNet
 		/// If not set, only moved value's index will appear in the diff result. The value will be "". 
 		/// </summary>
 		public bool IncludeValueOnMove { get; set; }
-
-		/// <summary>
-		/// List of possible identifier values for comparison in move detection. If none are set, moves will only be caught 
-		/// when the value moved has had no modifications.
-		/// 
-		/// NOTE: I think this should be worked into the object hash?
-		/// </summary>
-		public List<string> Identifiers { get; set; }
 	}
 }
