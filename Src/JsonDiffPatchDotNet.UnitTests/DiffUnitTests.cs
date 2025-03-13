@@ -341,6 +341,50 @@ namespace JsonDiffPatchDotNet.UnitTests
 		}
 
 		[Test]
+		public void Diff_EfficientArrayDiffHugeArrays_OnlyIgnoredMoves_NoStackOverflow()
+		{
+			const int arraySize = 1000;
+
+			Func<JToken> shuffledArrayFunc = () =>
+			{
+				Random rng = new Random();
+				var builder = new StringBuilder("[");
+
+				var randomList = new List<int>();
+				for (int i = 0; i < arraySize; i++)
+				{
+					randomList.Add(i);
+				}
+
+				// Shuffle array
+				int n = arraySize - 1;
+				while (n > 1)
+				{
+					n--;
+					int k = rng.Next(n + 1);
+					int val = randomList[k];
+					randomList[k] = randomList[n];
+					randomList[n] = val;
+				}
+
+				foreach (var i in randomList)
+				{
+					builder.Append($"{i},");
+				}
+				builder.Append("]");
+
+				return JToken.Parse(builder.ToString());
+			};
+
+			var jdp = new JsonDiffPatch(new Options { ArrayDiff = ArrayDiffMode.Efficient, DiffArrayOptions = new ArrayOptions { DetectMove = true, IncludeValueOnMove = false } });
+			var left = shuffledArrayFunc();
+			var right = shuffledArrayFunc();
+
+			JToken diff = jdp.Diff(left, right);
+			Assert.IsNull(diff);
+		}
+
+		[Test]
 		public void Diff_IntStringDiff_ValidPatch()
 		{
 			var jdp = new JsonDiffPatch();
