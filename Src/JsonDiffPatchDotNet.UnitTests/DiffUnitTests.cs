@@ -299,6 +299,21 @@ namespace JsonDiffPatchDotNet.UnitTests
 		}
 
 		[Test]
+		public void Diff_EfficientArrayDiffMixedTypes_NoObjectHash_ObjectModifiedAtSameIndex_ProducesNestedDiff()
+		{
+			var jdp = new JsonDiffPatch(new Options { ArrayDiff = ArrayDiffMode.Efficient });
+			var left = JToken.Parse(@"[""x"", {""a"":1, ""n"":1}, {""b"":2}]");
+			var right = JToken.Parse(@"[""y"", {""a"":1, ""n"":2}, {""b"":2}, 5]");
+
+			JObject diff = jdp.Diff(left, right) as JObject;
+
+			Assert.IsNotNull(diff);
+			Assert.AreEqual(JToken.Parse("[1, 2]"), diff["1"]["n"]);
+			Assert.IsNull(diff["_1"]);
+			Assert.AreEqual(right, jdp.Patch(left, diff));
+		}
+
+		[Test]
 		public void Diff_EfficientArrayDiffWithComplexObject_NoObjectHash_ValidDiff()
 		{
 			var jdp = new JsonDiffPatch(new Options { ArrayDiff = ArrayDiffMode.Efficient });
