@@ -313,6 +313,24 @@ namespace JsonDiffPatchDotNet.UnitTests
 			Assert.AreEqual(right, jdp.Patch(left, diff));
 		}
 
+		[TestCase("[{\"id\":1}]", "[5]")]
+		[TestCase("[5]", "[{\"id\":1}]")]
+		[TestCase("{\"a\":{\"id\":1}}", "{\"a\":5}")]
+		[TestCase("{\"a\":{\"id\":1}}", "{\"a\":[1]}")]
+		[TestCase("{\"a\":5}", "{\"a\":{\"id\":1}}")]
+		public void Diff_ObjectHash_ObjectChangesToNonObject_DoesNotInvokeHashAndRoundTrips(string leftJson, string rightJson)
+		{
+			var jdp = new JsonDiffPatch(new Options { ObjectHash = t => t["id"].ToString() });
+			var left = JToken.Parse(leftJson);
+			var right = JToken.Parse(rightJson);
+
+			JToken diff = jdp.Diff(left, right);
+
+			Assert.IsNotNull(diff);
+			Assert.AreEqual(right, jdp.Patch(left.DeepClone(), diff));
+			Assert.AreEqual(left, jdp.Unpatch(right.DeepClone(), diff));
+		}
+
 		[Test]
 		public void Diff_EfficientArrayDiff_DetectMove_IdenticalEntriesDeleted_DoesNotThrowAndRoundTrips()
 		{

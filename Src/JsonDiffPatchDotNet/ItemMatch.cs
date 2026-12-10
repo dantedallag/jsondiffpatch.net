@@ -51,7 +51,9 @@ namespace JsonDiffPatchDotNet
 
         public virtual bool Match(JToken object1, JToken object2, Func<JToken, object> objectHash)
         {
-			if(objectHash == null || object1.Type != JTokenType.Object)
+			if(objectHash == null
+				|| object1.Type != JTokenType.Object
+				|| object2.Type != JTokenType.Object)
 			{
 				return JToken.DeepEquals(object1, object2);
 			}
