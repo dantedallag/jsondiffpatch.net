@@ -456,7 +456,8 @@ namespace JsonDiffPatchDotNet
 
 			// Keep track of items in the array that were deleted, as if they are added back, 
 			// they can be treated as moves
-			Dictionary<object, int> deletes = new Dictionary<object, int>();
+			// Identical entries share a key, so each key holds the indices of all matching deletes.
+			Dictionary<object, Queue<int>> deletes = new Dictionary<object, Queue<int>>();
 			
 			var comparer = new JTokenEqualityComparer();
 
@@ -481,7 +482,14 @@ namespace JsonDiffPatchDotNet
 					{
 						var entryId = (objectHash == null || left[index].Type != JTokenType.Object) ? comparer.GetHashCode(left[index]) : objectHash.Invoke(left[index]);
 
-						deletes.Add(entryId, index);
+						Queue<int> deletedIndices;
+						if (!deletes.TryGetValue(entryId, out deletedIndices))
+						{
+							deletedIndices = new Queue<int>();
+							deletes[entryId] = deletedIndices;
+						}
+
+						deletedIndices.Enqueue(index);
 					}
 					
                     result[$"_{index}"] = new JArray(left[index], 0, (int)DiffOperation.Deleted);
@@ -497,10 +505,14 @@ namespace JsonDiffPatchDotNet
 					// If handling moves, check to see if the entry was already marked as deleted
 					var entryId = (objectHash == null || right[index].Type != JTokenType.Object) ? comparer.GetHashCode(right[index]) : objectHash.Invoke(right[index]);
 
-					if (_options.DiffArrayOptions.DetectMove && deletes.ContainsKey(entryId))
+					Queue<int> matchingDeletes = null;
+
+					if (_options.DiffArrayOptions.DetectMove
+						&& deletes.TryGetValue(entryId, out matchingDeletes)
+						&& matchingDeletes.Count > 0)
 					{
 						// If added and deleted, it was moved (though still potentially modified)
-						var compareIndex = deletes[entryId];
+						var compareIndex = matchingDeletes.Dequeue();
 						result.Remove("_" + compareIndex.ToString());
 
 						// Only include a move in final result if flag is set

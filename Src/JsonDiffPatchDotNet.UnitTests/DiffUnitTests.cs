@@ -314,6 +314,34 @@ namespace JsonDiffPatchDotNet.UnitTests
 		}
 
 		[Test]
+		public void Diff_EfficientArrayDiff_DetectMove_IdenticalEntriesDeleted_DoesNotThrowAndRoundTrips()
+		{
+			var jdp = new JsonDiffPatch(new Options { DiffArrayOptions = new ArrayOptions { DetectMove = true, IncludeValueOnMove = true } });
+			var left = JToken.Parse("[1, 1]");
+			var right = JToken.Parse("[2]");
+
+			JToken diff = jdp.Diff(left, right);
+
+			Assert.IsNotNull(diff);
+			Assert.AreEqual(right, jdp.Patch(left.DeepClone(), diff));
+			Assert.AreEqual(left, jdp.Unpatch(right.DeepClone(), diff));
+		}
+
+		[Test]
+		public void Diff_EfficientArrayDiff_DetectMove_SingleDeleteMatchesOnlyOneAdd_RoundTrips()
+		{
+			var jdp = new JsonDiffPatch(new Options { DiffArrayOptions = new ArrayOptions { DetectMove = true, IncludeValueOnMove = true } });
+			var left = JToken.Parse("[1, 2]");
+			var right = JToken.Parse("[2, 2, 1]");
+
+			JToken diff = jdp.Diff(left, right);
+
+			Assert.IsNotNull(diff);
+			Assert.AreEqual(right, jdp.Patch(left.DeepClone(), diff));
+			Assert.AreEqual(left, jdp.Unpatch(right.DeepClone(), diff));
+		}
+
+		[Test]
 		public void Diff_EfficientArrayDiffWithComplexObject_NoObjectHash_ValidDiff()
 		{
 			var jdp = new JsonDiffPatch(new Options { ArrayDiff = ArrayDiffMode.Efficient });
