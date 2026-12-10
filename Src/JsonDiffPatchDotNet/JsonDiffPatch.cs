@@ -472,14 +472,18 @@ namespace JsonDiffPatchDotNet
 					{
 						var entryId = (objectHash == null || left[index].Type != JTokenType.Object) ? comparer.GetHashCode(left[index]) : objectHash.Invoke(left[index]);
 
-						Queue<int> deletedIndices;
-						if (!deletes.TryGetValue(entryId, out deletedIndices))
+						// A null hash means the entry can't be matched, so it can't be part of a move
+						if (entryId != null)
 						{
-							deletedIndices = new Queue<int>();
-							deletes[entryId] = deletedIndices;
-						}
+							Queue<int> deletedIndices;
+							if (!deletes.TryGetValue(entryId, out deletedIndices))
+							{
+								deletedIndices = new Queue<int>();
+								deletes[entryId] = deletedIndices;
+							}
 
-						deletedIndices.Enqueue(index);
+							deletedIndices.Enqueue(index);
+						}
 					}
 					
                     result[$"_{index}"] = new JArray(left[index], 0, (int)DiffOperation.Deleted);
@@ -493,11 +497,15 @@ namespace JsonDiffPatchDotNet
 				if (indexRight < 0)
                 {
 					// If handling moves, check to see if the entry was already marked as deleted
-					var entryId = (objectHash == null || right[index].Type != JTokenType.Object) ? comparer.GetHashCode(right[index]) : objectHash.Invoke(right[index]);
+					object entryId = null;
+					if (_options.DiffArrayOptions.DetectMove)
+					{
+						entryId = (objectHash == null || right[index].Type != JTokenType.Object) ? comparer.GetHashCode(right[index]) : objectHash.Invoke(right[index]);
+					}
 
 					Queue<int> matchingDeletes = null;
 
-					if (_options.DiffArrayOptions.DetectMove
+					if (entryId != null
 						&& deletes.TryGetValue(entryId, out matchingDeletes)
 						&& matchingDeletes.Count > 0)
 					{
