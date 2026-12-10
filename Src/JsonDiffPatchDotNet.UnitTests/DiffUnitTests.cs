@@ -284,6 +284,21 @@ namespace JsonDiffPatchDotNet.UnitTests
 		}
 
 		[Test]
+		public void Diff_EfficientArrayDiffWithComplexObjectHeadAdded_NoObjectHash_LegacyArrayMatching_MatchesByContent()
+		{
+			var jdp = new JsonDiffPatch(new Options { ArrayDiff = ArrayDiffMode.Efficient, LegacyArrayMatching = true });
+			var left = JToken.Parse(@"[{""Id"":""A"", ""p"":false}, {""Id"":""B"", ""p"":true}]");
+			var right = JToken.Parse(@"[{""Id"":""NEW"", ""p"":false}, {""Id"":""A"", ""p"":false}, {""Id"":""B"", ""p"":true}]");
+
+			JObject diff = jdp.Diff(left, right) as JObject;
+
+			Assert.IsNotNull(diff);
+			Assert.AreEqual(2, diff.Properties().Count());
+			Assert.AreEqual(diff["0"], JToken.Parse(@"[{""Id"":""NEW"", ""p"":false}]"));
+			Assert.AreEqual(right, jdp.Patch(left, diff));
+		}
+
+		[Test]
 		public void Diff_EfficientArrayDiffWithComplexObject_NoObjectHash_ValidDiff()
 		{
 			var jdp = new JsonDiffPatch(new Options { ArrayDiff = ArrayDiffMode.Efficient });

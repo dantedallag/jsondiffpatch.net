@@ -16,9 +16,17 @@ namespace JsonDiffPatchDotNet
             
         }
 
+        internal bool LegacyArrayMatching;
+
         protected ItemMatch(Func<JToken, object> objectHash)
         {
             ObjectHash = objectHash;
+        }
+
+        protected ItemMatch(Func<JToken, object> objectHash, bool legacyArrayMatching)
+        {
+            ObjectHash = objectHash;
+            LegacyArrayMatching = legacyArrayMatching;
         }
 
         public virtual bool Match(JToken object1, JToken object2)
@@ -28,7 +36,7 @@ namespace JsonDiffPatchDotNet
 
 		public virtual bool MatchArrayElement(JToken object1, int index1, JToken object2, int index2)
 		{
-			if(ObjectHash != null)
+			if(ObjectHash != null || LegacyArrayMatching)
 			{
 				return Match(object1, object2, ObjectHash);
 			}

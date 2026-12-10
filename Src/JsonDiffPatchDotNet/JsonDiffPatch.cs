@@ -380,7 +380,7 @@ namespace JsonDiffPatchDotNet
 		private JObject ArrayDiff(JArray left, JArray right)
         {
             var objectHash = this._options.ObjectHash;
-            var itemMatch = new DefaultItemMatch(objectHash);
+            var itemMatch = new DefaultItemMatch(objectHash, _options.LegacyArrayMatching);
 			
 			var result = JObject.Parse(@"{ ""_t"": ""a"" }");
 
