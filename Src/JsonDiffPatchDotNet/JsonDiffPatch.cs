@@ -443,11 +443,6 @@ namespace JsonDiffPatchDotNet
                 // Trivial case, a block (1 or more consecutive items) was removed
                 for (int index = commonHead; index < left.Count - commonTail; ++index)
                 {
-					if (result.ContainsKey(index.ToString()))
-					{
-						result.Remove(index.ToString());
-					}
-
 					result[$"_{index}"] = new JArray(left[index], 0, (int)DiffOperation.Deleted);
                 }
 
@@ -472,11 +467,6 @@ namespace JsonDiffPatchDotNet
                 if (lcs.Indices1.IndexOf(index - commonHead) < 0)
                 {
 					// Removed
-                    if (result.ContainsKey(index.ToString()))
-                    {
-                        result.Remove(index.ToString());
-                    }
-
 					// If handling moves, mark the delete
 					if (_options.DiffArrayOptions.DetectMove)
 					{

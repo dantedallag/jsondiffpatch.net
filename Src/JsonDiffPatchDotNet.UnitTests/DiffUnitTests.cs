@@ -313,6 +313,34 @@ namespace JsonDiffPatchDotNet.UnitTests
 			Assert.AreEqual(right, jdp.Patch(left, diff));
 		}
 
+		[Test]
+		public void Diff_ObjectHash_RemovedEntryIndexMatchesModifiedTailIndex_KeepsModification_TrivialRemoval()
+		{
+			var jdp = new JsonDiffPatch(new Options { ObjectHash = t => t["id"].ToString() });
+			var left = JToken.Parse("[1, {\"id\":1}]");
+			var right = JToken.Parse("[{\"id\":1, \"v\":1}]");
+
+			JToken diff = jdp.Diff(left, right);
+
+			Assert.IsNotNull(diff["0"]);
+			Assert.AreEqual(right, jdp.Patch(left.DeepClone(), diff));
+			Assert.AreEqual(left, jdp.Unpatch(right.DeepClone(), diff));
+		}
+
+		[Test]
+		public void Diff_ObjectHash_RemovedEntryIndexMatchesModifiedTailIndex_KeepsModification_Lcs()
+		{
+			var jdp = new JsonDiffPatch(new Options { ObjectHash = t => t["id"].ToString() });
+			var left = JToken.Parse("[1, 2, {\"id\":1}]");
+			var right = JToken.Parse("[3, {\"id\":1, \"v\":1}]");
+
+			JToken diff = jdp.Diff(left, right);
+
+			Assert.IsNotNull(diff["1"]);
+			Assert.AreEqual(right, jdp.Patch(left.DeepClone(), diff));
+			Assert.AreEqual(left, jdp.Unpatch(right.DeepClone(), diff));
+		}
+
 		[TestCase("[{\"id\":1}]", "[5]")]
 		[TestCase("[5]", "[{\"id\":1}]")]
 		[TestCase("{\"a\":{\"id\":1}}", "{\"a\":5}")]
