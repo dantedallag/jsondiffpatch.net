@@ -313,6 +313,24 @@ namespace JsonDiffPatchDotNet.UnitTests
 			Assert.AreEqual(right, jdp.Patch(left, diff));
 		}
 
+		[Test]
+		public void Diff_ObjectHash_DetectMove_MovedAndModifiedEntry_UnpatchRestoresOriginal()
+		{
+			var jdp = new JsonDiffPatch(new Options
+			{
+				ObjectHash = t => t["id"].ToString(),
+				DiffArrayOptions = new ArrayOptions { DetectMove = true, IncludeValueOnMove = true }
+			});
+			var left = JToken.Parse("[{\"id\":2}, {\"id\":1}]");
+			var right = JToken.Parse("[{\"id\":1, \"v\":1}, {\"id\":2}]");
+
+			JToken diff = jdp.Diff(left, right);
+
+			Assert.IsNotNull(diff);
+			Assert.AreEqual(right, jdp.Patch(left.DeepClone(), diff));
+			Assert.AreEqual(left, jdp.Unpatch(right.DeepClone(), diff));
+		}
+
 		[TestCase("[1]", "[{\"v\":1}]")]
 		[TestCase("[{\"v\":1}]", "[1]")]
 		[TestCase("[{\"v\":1}, {\"id\":1}]", "[{\"id\":1}, {\"v\":2}]")]

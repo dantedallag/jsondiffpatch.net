@@ -699,6 +699,7 @@ namespace JsonDiffPatchDotNet
 			var toRemove = new List<JProperty>();
 			var toInsert = new List<JProperty>();
 			var toModify = new List<JProperty>();
+			var moves = new List<KeyValuePair<string, int>>();
 
 			foreach (JProperty op in patch.Properties())
 			{
@@ -716,7 +717,7 @@ namespace JsonDiffPatchDotNet
 
 						if (value[2].ToObject<int>() == (int)DiffOperation.ArrayMove)
 						{
-							toInsert.Add(new JProperty(op.Name.Substring(1), new JArray(right[value[1].ToObject<int>()].DeepClone())));
+							moves.Add(new KeyValuePair<string, int>(op.Name.Substring(1), value[1].ToObject<int>()));
 							toRemove.Add(newOp);
 						}
 						else
@@ -747,6 +748,12 @@ namespace JsonDiffPatchDotNet
 			{
 				JToken p = Unpatch(right[int.Parse(op.Name)], op.Value);
 				right[int.Parse(op.Name)] = p;
+			}
+
+			// moved entries are cloned after being unpatched, so a moved and modified entry is restored correctly
+			foreach (var move in moves)
+			{
+				toInsert.Add(new JProperty(move.Key, new JArray(right[move.Value].DeepClone())));
 			}
 
 			// remove items, in reverse order to avoid sawing our own floor
